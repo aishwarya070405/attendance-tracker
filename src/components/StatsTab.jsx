@@ -1,29 +1,31 @@
-import { AlertTriangle, ArrowRight, BookOpen } from 'lucide-react';
-import OverallCard from './OverallCard';
-import SubjectStatCard from './SubjectStatCard';
+import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { getSpareLeafCopy, getStatusMeta } from '../constants/plantTheme';
+import Plant from './Plant';
+import { Button, Card, ForestHeader, StatusBadge } from './ui';
 
-export default function StatsTab({ stats, pendingCount, onNavigate }) {
-  const { target, subjects, overall } = stats;
+export default function StatsTab({
+  stats,
+  pendingCount,
+  isStandalone,
+  isOnline,
+  onGoToToday,
+  onGoToSetup,
+}) {
+  const [expandedId, setExpandedId] = useState(null);
+  const shouldReduceMotion = useReducedMotion();
+  const { subjects, target } = stats;
 
-  if (subjects.length === 0) {
-    return (
-      <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-        <BookOpen className="mx-auto h-9 w-9 text-green-600/60" />
-        <h2 className="mt-2 text-base font-semibold text-slate-900">No subjects yet</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Add your subjects first to view attendance percentages and bunk insights.
-        </p>
-        <button
-          type="button"
-          onClick={() => onNavigate('subjects')}
-          className="mt-4 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-green-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
-        >
-          Go to Subjects
-          <ArrowRight className="h-4 w-4" />
-        </button>
-      </section>
-    );
-  }
+  const attentionCount = subjects.filter(
+    (s) => s.held > 0 && (s.status === 'danger' || s.status === 'borderline')
+  ).length;
+
+  const headerHeadline =
+    subjects.length === 0
+      ? 'No subjects yet'
+      : attentionCount === 0
+        ? 'All plants are happy'
+        : `${attentionCount} ${attentionCount === 1 ? 'subject needs' : 'subjects need'} attention`;
 
   const sortedSubjects = [...subjects].sort((a, b) => {
     if (a.held === 0 && b.held === 0) return a.name.localeCompare(b.name);
@@ -34,45 +36,100 @@ export default function StatsTab({ stats, pendingCount, onNavigate }) {
   });
 
   return (
-    <div className="space-y-4">
-      {pendingCount > 0 && (
-        <section
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-amber-900"
-        >
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <p className="text-xs font-medium leading-relaxed">
-              {pendingCount} {pendingCount === 1 ? 'class is' : 'classes are'} still unmarked and
-              not counted.
+    <div>
+      <ForestHeader
+        subtitle={`Target ${target}% per subject`}
+        headline={headerHeadline}
+        isStandalone={isStandalone}
+        isOnline={isOnline}
+      />
+
+      <div className="mx-auto max-w-[480px] space-y-6 px-4 pt-6">
+        {pendingCount > 0 && (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-normal text-muted">
+              {pendingCount} {pendingCount === 1 ? 'class is' : 'classes are'} unmarked and not
+              counted.
             </p>
+            <Button variant="ghost" onClick={onGoToToday}>
+              Go to Today
+            </Button>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('pending')}
-            className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl bg-amber-600 px-3 text-xs font-semibold text-white transition hover:bg-amber-700"
-          >
-            Go to Pending
-          </button>
-        </section>
-      )}
+        )}
 
-      <OverallCard overall={overall} target={target} />
+        {subjects.length === 0 ? (
+          <Card className="space-y-4">
+            <p className="text-base font-semibold text-ink">
+              Add your subjects in Setup to track each plant.
+            </p>
+            <Button variant="primary" onClick={() => onGoToSetup('subjects')}>
+              Go to Setup
+            </Button>
+          </Card>
+        ) : (
+          <ul className="space-y-8 pt-2">
+            {sortedSubjects.map((stat) => {
+              const meta = getStatusMeta(stat);
+              const isExpanded = expandedId === stat.subjectId;
+              const hasHeld = stat.held > 0;
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-semibold tracking-wide text-slate-600 uppercase">
-            By Subject ({sortedSubjects.length})
-          </h2>
-          <span className="text-xs text-slate-400">Lowest first</span>
-        </div>
+              return (
+                <li key={stat.subjectId}>
+                  <Card tone={meta.tone} className="relative overflow-visible">
+                    {/* Plant poking out over top-right edge */}
+                    <div className="pointer-events-none absolute -top-6 right-4">
+                      <Plant stage={meta.stage} size={96} />
+                    </div>
 
-        <ul className="space-y-3">
-          {sortedSubjects.map((stat) => (
-            <SubjectStatCard key={stat.subjectId} stat={stat} target={target} />
-          ))}
-        </ul>
-      </section>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(isExpanded ? null : stat.subjectId)}
+                      aria-expanded={isExpanded}
+                      className="block w-full text-left"
+                    >
+                      <div className="pr-24">
+                        <StatusBadge label={meta.label} tone={meta.tone} />
+                        <h2 className="font-display mt-3 text-display-sm font-extrabold text-ink">
+                          {stat.name}
+                        </h2>
+                      </div>
+
+                      <p className="font-display mt-4 text-display-lg font-extrabold text-ink">
+                        {hasHeld ? `${stat.percentage}%` : '—'}
+                      </p>
+
+                      <p className="mt-2 text-base font-semibold text-ink">
+                        {getSpareLeafCopy(stat)}
+                      </p>
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <motion.div
+                          initial={shouldReduceMotion ? false : { opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                          transition={{ duration: 0.18 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="mt-4 space-y-1 rounded-[16px] border border-ink/15 bg-surface/85 p-4 text-sm text-ink">
+                            <p className="font-semibold">
+                              Attended {stat.attended} of {stat.held} classes
+                            </p>
+                            <p className="text-xs font-normal text-muted">
+                              Target: {target}% · Tap again to collapse
+                            </p>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

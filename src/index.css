@@ -1,1 +1,92 @@
 @import "tailwindcss";
+
+@theme {
+  --color-cream: #FFF9EC;
+  --color-surface: #FFFFFF;
+  --color-ink: #12261B;
+  --color-muted: #55675B;
+  --color-forest: #14532D;
+  --color-border: #E2DAC4;
+
+  --color-healthy-fill: #BFE8A8;
+  --color-healthy-strong: #2E9E4F;
+  --color-healthy-border: #96CE7B;
+
+  --color-dry-fill: #FFE08A;
+  --color-dry-strong: #E8A100;
+  --color-dry-border: #E0BD58;
+
+  --color-wilted-fill: #FFB8A5;
+  --color-wilted-strong: #E0533B;
+  --color-wilted-border: #E38E78;
+
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
+  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-display-sm: 28px;
+  --text-display-sm--line-height: 34px;
+  --text-display-md: 40px;
+  --text-display-md--line-height: 44px;
+  --text-display-lg: 64px;
+  --text-display-lg--line-height: 68px;
+}
+
+:root {
+  --bg-cream: #FFF9EC;
+  --bg-surface: #FFFFFF;
+  --text-ink: #12261B;
+  --text-muted: #55675B;
+  --brand-forest: #14532D;
+  --status-healthy-fill: #BFE8A8;
+  --status-healthy-strong: #2E9E4F;
+  --status-dry-fill: #FFE08A;
+  --status-dry-strong: #E8A100;
+  --status-wilted-fill: #FFB8A5;
+  --status-wilted-strong: #E0533B;
+}
+
+html,
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  overscroll-behavior: none;
+  overscroll-behavior-y: contain;
+}
+
+@keyframes plant-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+.plant-sway {
+  transform-origin: 60px 76px;
+  animation: plant-sway 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plant-sway {
+    animation: none;
+  }
+}
+
+.safe-area-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-main-bottom {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Forest-green rounded square -->
+  <rect width="512" height="512" rx="108" fill="#14532D" />
+
+  <!-- Stage-3 leafy plant in cream -->
+  <path
+    d="M256 294 L256 156"
+    stroke="#FFF9EC"
+    stroke-width="20"
+    stroke-linecap="round"
+  />
+  <ellipse
+    cx="196"
+    cy="244"
+    rx="48"
+    ry="24"
+    transform="rotate(-28 196 244)"
+    fill="#FFF9EC"
+  />
+  <ellipse
+    cx="316"
+    cy="236"
+    rx="48"
+    ry="24"
+    transform="rotate(28 316 236)"
+    fill="#FFF9EC"
+  />
+  <ellipse
+    cx="206"
+    cy="182"
+    rx="42"
+    ry="21"
+    transform="rotate(-34 206 182)"
+    fill="#FFF9EC"
+  />
+  <ellipse
+    cx="306"
+    cy="176"
+    rx="42"
+    ry="21"
+    transform="rotate(34 306 176)"
+    fill="#FFF9EC"
+  />
+  <ellipse cx="256" cy="132" rx="22" ry="36" fill="#FFF9EC" />
+
+  <!-- Pot -->
+  <rect x="164" y="294" width="184" height="28" rx="10" fill="#FFF9EC" />
+  <path
+    d="M180 328 L332 328 L310 414 C308 424 298 430 288 430 L224 430 C214 430 204 424 202 414 Z"
+    fill="#FFF9EC"
+  />
+</svg>

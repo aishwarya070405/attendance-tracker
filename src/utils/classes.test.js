@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  expandHolidays,
   formatLocalDate,
   getClassInstances,
   getPendingClasses,
@@ -164,5 +165,32 @@ describe('classes utilities', () => {
     // 2026-11-22 is a Sunday
     const instances = getClassInstances(baseTimetable, '2026-11-22', '2026-11-22');
     expect(instances).toEqual([]);
+  });
+
+  it('expands single-day, month-crossing, and legacy string holidays accurately', () => {
+    const expanded = expandHolidays([
+      '2026-11-20',
+      { id: 'h1', start: '2026-11-24', end: '2026-11-24', label: 'Single day' },
+      { id: 'h2', start: '2026-11-29', end: '2026-12-02', label: 'Break across month' },
+    ]);
+
+    expect(Array.from(expanded).sort()).toEqual([
+      '2026-11-20',
+      '2026-11-24',
+      '2026-11-29',
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+    ]);
+
+    const instances = getClassInstances(baseTimetable, '2026-11-23', '2026-11-25', [
+      { id: 'h1', start: '2026-11-24', end: '2026-11-24', label: 'Mid-week off' },
+    ]);
+    expect(instances.some((item) => item.date === '2026-11-24')).toBe(false);
+    expect(instances.map((item) => item.date)).toEqual([
+      '2026-11-23',
+      '2026-11-23',
+      '2026-11-25',
+    ]);
   });
 });

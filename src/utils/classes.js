@@ -46,23 +46,49 @@ function toLocalNoon(input) {
   return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
 }
 
-function formatLocalTime(date) {
+export function formatLocalTime(date) {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${hours}:${minutes}`;
 }
 
-function normalizeHolidays(holidays) {
+/**
+ * Expands holiday entries (plain 'YYYY-MM-DD' strings or { start, end } range objects)
+ * into a Set of every local 'YYYY-MM-DD' date covered.
+ */
+export function expandHolidays(holidays = []) {
   const set = new Set();
   if (!holidays) return set;
 
   for (const item of holidays) {
     if (typeof item === 'string') {
-      set.add(item);
-    } else if (item && typeof item.date === 'string') {
-      set.add(item.date);
+      const parsed = parseLocalDate(item);
+      if (parsed) {
+        set.add(formatLocalDate(parsed));
+      }
+      continue;
+    }
+
+    if (!item || typeof item !== 'object') continue;
+
+    if (typeof item.start === 'string') {
+      const startNoon = toLocalNoon(item.start);
+      const endNoon = toLocalNoon(typeof item.end === 'string' && item.end ? item.end : item.start);
+      if (!startNoon || !endNoon || endNoon < startNoon) continue;
+
+      const cursor = new Date(startNoon.getTime());
+      while (cursor <= endNoon) {
+        set.add(formatLocalDate(cursor));
+        cursor.setDate(cursor.getDate() + 1);
+      }
+    } else if (typeof item.date === 'string') {
+      const parsed = parseLocalDate(item.date);
+      if (parsed) {
+        set.add(formatLocalDate(parsed));
+      }
     }
   }
+
   return set;
 }
 
@@ -78,7 +104,7 @@ export function getClassInstances(timetable, fromDate, toDate, holidays = []) {
     return [];
   }
 
-  const holidaySet = normalizeHolidays(holidays);
+  const holidaySet = expandHolidays(holidays);
   const instances = [];
 
   const cursor = new Date(start.getTime());

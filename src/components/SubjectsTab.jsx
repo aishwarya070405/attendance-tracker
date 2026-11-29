@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { BookOpen, Pencil, Plus, Trash2, Check, X } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { createId } from '../constants/defaults';
+import { Button, Card, Row, SectionTitle } from './ui';
 
 const EMPTY_FORM = {
   name: '',
@@ -43,6 +44,9 @@ function validateSubjectForm(form) {
     },
   };
 }
+
+const inputClass =
+  'mt-2 min-h-[48px] w-full rounded-[16px] border border-border bg-surface px-4 text-base text-ink placeholder:text-muted focus:border-forest focus:outline-none';
 
 export default function SubjectsTab({ subjects, onAddSubject, onUpdateSubject, onDeleteSubject }) {
   const [form, setForm] = useState(EMPTY_FORM);
@@ -96,35 +100,35 @@ export default function SubjectsTab({ subjects, onAddSubject, onUpdateSubject, o
   };
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-900">Add a Subject</h2>
-        <p className="mt-0.5 text-xs text-slate-500">
-          Enter any classes already attended and held before you started tracking.
+    <div className="space-y-6">
+      <Card>
+        <SectionTitle>Add subject</SectionTitle>
+        <p className="mt-1 text-xs font-normal text-muted">
+          Include classes attended and held before you started tracking here.
         </p>
 
-        <form onSubmit={handleAdd} className="mt-4 space-y-3" noValidate>
+        <form onSubmit={handleAdd} className="mt-4 space-y-4" noValidate>
           <div>
-            <label htmlFor="subject-name" className="block text-sm font-medium text-slate-700">
-              Subject Name
+            <label htmlFor="subject-name" className="block text-sm font-semibold text-ink">
+              Subject name
             </label>
             <input
               id="subject-name"
               type="text"
-              placeholder="e.g. Data Structures"
+              placeholder="Data Structures"
               value={form.name}
               onChange={(e) => {
                 setForm((prev) => ({ ...prev, name: e.target.value }));
                 if (formError) setFormError('');
               }}
-              className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-green-600 focus:ring-2 focus:ring-green-600/20 focus:outline-none"
+              className={inputClass}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="starting-attended" className="block text-sm font-medium text-slate-700">
-                Classes attended before I started tracking
+              <label htmlFor="starting-attended" className="block text-sm font-semibold text-ink">
+                Attended before tracking
               </label>
               <input
                 id="starting-attended"
@@ -137,13 +141,13 @@ export default function SubjectsTab({ subjects, onAddSubject, onUpdateSubject, o
                   setForm((prev) => ({ ...prev, startingAttended: e.target.value }));
                   if (formError) setFormError('');
                 }}
-                className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-green-600 focus:ring-2 focus:ring-green-600/20 focus:outline-none"
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label htmlFor="starting-held" className="block text-sm font-medium text-slate-700">
-                Classes held before I started tracking
+              <label htmlFor="starting-held" className="block text-sm font-semibold text-ink">
+                Held before tracking
               </label>
               <input
                 id="starting-held"
@@ -156,193 +160,170 @@ export default function SubjectsTab({ subjects, onAddSubject, onUpdateSubject, o
                   setForm((prev) => ({ ...prev, startingHeld: e.target.value }));
                   if (formError) setFormError('');
                 }}
-                className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-green-600 focus:ring-2 focus:ring-green-600/20 focus:outline-none"
+                className={inputClass}
               />
             </div>
           </div>
 
           {formError && (
-            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+            <p
+              role="alert"
+              className="rounded-[16px] border border-border bg-cream px-4 py-2 text-sm font-semibold text-ink"
+            >
               {formError}
             </p>
           )}
 
-          <button
-            type="submit"
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 text-base font-semibold text-white shadow-sm transition hover:bg-green-700 active:scale-[0.99]"
-          >
-            <Plus className="h-5 w-5" />
-            Add Subject
-          </button>
+          <Button type="submit" variant="primary" className="w-full">
+            Add subject
+          </Button>
         </form>
-      </section>
+      </Card>
 
       <section className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-semibold tracking-wide text-slate-600 uppercase">
-            Your Subjects ({subjects.length})
-          </h2>
-        </div>
+        <SectionTitle>Subjects ({subjects.length})</SectionTitle>
 
         {subjects.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-            <BookOpen className="mx-auto h-9 w-9 text-green-600/60" />
-            <p className="mt-2 text-sm font-medium text-slate-700">No subjects added yet</p>
-            <p className="mt-1 text-xs text-slate-500">
-              Add your courses above to set up your semester timetable.
-            </p>
-          </div>
+          <Card>
+            <p className="text-sm font-normal text-muted">No subjects added yet.</p>
+          </Card>
         ) : (
-          <ul className="space-y-3">
-            {subjects.map((subject) => {
-              const isEditing = editingId === subject.id;
-              const pct =
-                subject.startingHeld > 0
-                  ? Math.round((subject.startingAttended / subject.startingHeld) * 100)
-                  : null;
+          <Card className="p-2">
+            <ul className="divide-y divide-border">
+              {subjects.map((subject) => {
+                const isEditing = editingId === subject.id;
+                const pct =
+                  subject.startingHeld > 0
+                    ? Math.round((subject.startingAttended / subject.startingHeld) * 100)
+                    : null;
 
-              return (
-                <li
-                  key={subject.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-                >
-                  {isEditing ? (
-                    <div className="space-y-3">
-                      <div>
-                        <label
-                          htmlFor={`edit-name-${subject.id}`}
-                          className="block text-xs font-medium text-slate-600"
-                        >
-                          Subject Name
-                        </label>
-                        <input
-                          id={`edit-name-${subject.id}`}
-                          type="text"
-                          value={editForm.name}
-                          onChange={(e) => {
-                            setEditForm((prev) => ({ ...prev, name: e.target.value }));
-                            if (editError) setEditError('');
-                          }}
-                          className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-base text-slate-900 focus:border-green-600 focus:ring-2 focus:ring-green-600/20 focus:outline-none"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
+                return (
+                  <li key={subject.id} className="rounded-[16px] px-4 py-1">
+                    {isEditing ? (
+                      <div className="space-y-3 py-3">
                         <div>
                           <label
-                            htmlFor={`edit-attended-${subject.id}`}
-                            className="block text-xs font-medium text-slate-600"
+                            htmlFor={`edit-name-${subject.id}`}
+                            className="block text-xs font-semibold text-muted"
                           >
-                            Attended before
+                            Subject name
                           </label>
                           <input
-                            id={`edit-attended-${subject.id}`}
-                            type="number"
-                            min="0"
-                            step="1"
-                            inputMode="numeric"
-                            value={editForm.startingAttended}
+                            id={`edit-name-${subject.id}`}
+                            type="text"
+                            value={editForm.name}
                             onChange={(e) => {
-                              setEditForm((prev) => ({ ...prev, startingAttended: e.target.value }));
+                              setEditForm((prev) => ({ ...prev, name: e.target.value }));
                               if (editError) setEditError('');
                             }}
-                            className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-base text-slate-900 focus:border-green-600 focus:ring-2 focus:ring-green-600/20 focus:outline-none"
+                            className={inputClass}
                           />
                         </div>
 
-                        <div>
-                          <label
-                            htmlFor={`edit-held-${subject.id}`}
-                            className="block text-xs font-medium text-slate-600"
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label
+                              htmlFor={`edit-attended-${subject.id}`}
+                              className="block text-xs font-semibold text-muted"
+                            >
+                              Attended before
+                            </label>
+                            <input
+                              id={`edit-attended-${subject.id}`}
+                              type="number"
+                              min="0"
+                              step="1"
+                              inputMode="numeric"
+                              value={editForm.startingAttended}
+                              onChange={(e) => {
+                                setEditForm((prev) => ({
+                                  ...prev,
+                                  startingAttended: e.target.value,
+                                }));
+                                if (editError) setEditError('');
+                              }}
+                              className={inputClass}
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor={`edit-held-${subject.id}`}
+                              className="block text-xs font-semibold text-muted"
+                            >
+                              Held before
+                            </label>
+                            <input
+                              id={`edit-held-${subject.id}`}
+                              type="number"
+                              min="0"
+                              step="1"
+                              inputMode="numeric"
+                              value={editForm.startingHeld}
+                              onChange={(e) => {
+                                setEditForm((prev) => ({ ...prev, startingHeld: e.target.value }));
+                                if (editError) setEditError('');
+                              }}
+                              className={inputClass}
+                            />
+                          </div>
+                        </div>
+
+                        {editError && (
+                          <p
+                            role="alert"
+                            className="rounded-[16px] border border-border bg-cream px-4 py-2 text-sm font-semibold text-ink"
                           >
-                            Held before
-                          </label>
-                          <input
-                            id={`edit-held-${subject.id}`}
-                            type="number"
-                            min="0"
-                            step="1"
-                            inputMode="numeric"
-                            value={editForm.startingHeld}
-                            onChange={(e) => {
-                              setEditForm((prev) => ({ ...prev, startingHeld: e.target.value }));
-                              if (editError) setEditError('');
-                            }}
-                            className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-base text-slate-900 focus:border-green-600 focus:ring-2 focus:ring-green-600/20 focus:outline-none"
-                          />
+                            {editError}
+                          </p>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button variant="primary" onClick={() => handleSaveEdit(subject.id)}>
+                            Save
+                          </Button>
+                          <Button variant="secondary" onClick={cancelEditing}>
+                            Cancel
+                          </Button>
                         </div>
                       </div>
-
-                      {editError && (
-                        <p
-                          role="alert"
-                          className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
-                        >
-                          {editError}
-                        </p>
-                      )}
-
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleSaveEdit(subject.id)}
-                          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-green-600 px-3 text-sm font-semibold text-white transition hover:bg-green-700"
-                        >
-                          <Check className="h-4 w-4" />
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          onClick={cancelEditing}
-                          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                        >
-                          <X className="h-4 w-4" />
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-base font-semibold text-slate-900">
-                          {subject.name}
-                        </h3>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                          <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-medium">
+                    ) : (
+                      <Row>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-base font-semibold text-ink">
+                            {subject.name}
+                          </p>
+                          <p className="mt-1 text-xs font-normal text-muted">
                             Prior: {subject.startingAttended} / {subject.startingHeld}
-                          </span>
-                          {pct !== null && (
-                            <span className="rounded-lg bg-green-50 px-2.5 py-1 font-semibold text-green-700">
-                              {pct}% baseline
-                            </span>
-                          )}
+                            {pct !== null ? ` (${pct}%)` : ''}
+                          </p>
                         </div>
-                      </div>
 
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => startEditing(subject)}
-                          aria-label={`Edit ${subject.name}`}
-                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-green-300 hover:bg-green-50 hover:text-green-700"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteSubject(subject.id)}
-                          aria-label={`Delete ${subject.name}`}
-                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-red-300 hover:bg-red-50 hover:text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEditing(subject)}
+                            aria-label={`Edit ${subject.name}`}
+                            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-muted hover:bg-cream hover:text-ink"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteSubject(subject.id)}
+                            aria-label={`Delete ${subject.name}`}
+                            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-muted hover:bg-cream hover:text-ink"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </Row>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
         )}
       </section>
     </div>

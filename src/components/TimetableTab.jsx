@@ -1,6 +1,10 @@
 import { useState } from 'react';
-import { Clock, Plus, Trash2, BookOpen } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { DAYS, createId } from '../constants/defaults';
+import { Button, Card, PillTabs, Row, SectionTitle } from './ui';
+
+const inputClass =
+  'mt-2 min-h-[48px] w-full rounded-[16px] border border-border bg-surface px-4 text-base text-ink focus:border-forest focus:outline-none';
 
 export default function TimetableTab({
   subjects,
@@ -21,16 +25,21 @@ export default function TimetableTab({
   const daySlots = timetable[selectedDay] ?? [];
   const subjectById = new Map(subjects.map((s) => [s.id, s]));
 
+  const dayTabs = DAYS.map((day) => ({
+    id: day,
+    label: `${day} (${(timetable[day] ?? []).length})`,
+  }));
+
   const handleAddSlot = (e) => {
     e.preventDefault();
 
     if (!effectiveSubjectId) {
-      setError('Please add at least one subject first.');
+      setError('Add at least one subject first.');
       return;
     }
 
     if (!start || !end) {
-      setError('Please enter both start and end times.');
+      setError('Enter both start and end times.');
       return;
     }
 
@@ -54,68 +63,33 @@ export default function TimetableTab({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Day selector pills */}
-      <div
-        role="tablist"
-        aria-label="Days of the week"
-        className="grid grid-cols-6 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm"
-      >
-        {DAYS.map((day) => {
-          const isSelected = day === selectedDay;
-          const count = (timetable[day] ?? []).length;
+    <div className="space-y-6">
+      <PillTabs
+        tabs={dayTabs}
+        activeId={selectedDay}
+        onChange={(day) => {
+          setSelectedDay(day);
+          setError('');
+        }}
+        ariaLabel="Days of the week"
+      />
 
-          return (
-            <button
-              key={day}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              onClick={() => {
-                setSelectedDay(day);
-                setError('');
-              }}
-              className={`flex min-h-12 flex-col items-center justify-center rounded-xl px-1 py-1.5 text-xs font-semibold transition ${
-                isSelected
-                  ? 'bg-green-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <span>{day}</span>
-              <span
-                className={`mt-0.5 text-[10px] font-medium ${
-                  isSelected ? 'text-green-100' : 'text-slate-400'
-                }`}
-              >
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Add slot card */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-900">Add {selectedDay} Class</h2>
+      <Card>
+        <SectionTitle>Add {selectedDay} class</SectionTitle>
 
         {subjects.length === 0 ? (
-          <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center">
-            <BookOpen className="mx-auto h-7 w-7 text-green-600/70" />
-            <p className="mt-2 text-sm font-medium text-slate-700">
-              Add subjects before building your timetable
+          <div className="mt-4 space-y-3">
+            <p className="text-sm font-normal text-muted">
+              Add subjects first to build your weekly timetable.
             </p>
-            <button
-              type="button"
-              onClick={onGoToSubjects}
-              className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl bg-green-600 px-4 text-sm font-semibold text-white transition hover:bg-green-700"
-            >
+            <Button variant="primary" onClick={onGoToSubjects}>
               Go to Subjects
-            </button>
+            </Button>
           </div>
         ) : (
-          <form onSubmit={handleAddSlot} className="mt-3 space-y-3" noValidate>
+          <form onSubmit={handleAddSlot} className="mt-4 space-y-4" noValidate>
             <div>
-              <label htmlFor="slot-subject" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="slot-subject" className="block text-sm font-semibold text-ink">
                 Subject
               </label>
               <select
@@ -125,7 +99,7 @@ export default function TimetableTab({
                   setSubjectId(e.target.value);
                   if (error) setError('');
                 }}
-                className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-green-600 focus:ring-2 focus:ring-green-600/20 focus:outline-none"
+                className={inputClass}
               >
                 {subjects.map((subject) => (
                   <option key={subject.id} value={subject.id}>
@@ -137,8 +111,8 @@ export default function TimetableTab({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="slot-start" className="block text-sm font-medium text-slate-700">
-                  Start Time
+                <label htmlFor="slot-start" className="block text-sm font-semibold text-ink">
+                  Start time
                 </label>
                 <input
                   id="slot-start"
@@ -148,13 +122,13 @@ export default function TimetableTab({
                     setStart(e.target.value);
                     if (error) setError('');
                   }}
-                  className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-green-600 focus:ring-2 focus:ring-green-600/20 focus:outline-none"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label htmlFor="slot-end" className="block text-sm font-medium text-slate-700">
-                  End Time
+                <label htmlFor="slot-end" className="block text-sm font-semibold text-ink">
+                  End time
                 </label>
                 <input
                   id="slot-end"
@@ -164,74 +138,70 @@ export default function TimetableTab({
                     setEnd(e.target.value);
                     if (error) setError('');
                   }}
-                  className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-green-600 focus:ring-2 focus:ring-green-600/20 focus:outline-none"
+                  className={inputClass}
                 />
               </div>
             </div>
 
             {error && (
-              <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+              <p
+                role="alert"
+                className="rounded-[16px] border border-border bg-cream px-4 py-2 text-sm font-semibold text-ink"
+              >
                 {error}
               </p>
             )}
 
-            <button
-              type="submit"
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 text-base font-semibold text-white shadow-sm transition hover:bg-green-700 active:scale-[0.99]"
-            >
-              <Plus className="h-5 w-5" />
-              Add Slot to {selectedDay}
-            </button>
+            <Button type="submit" variant="primary" className="w-full">
+              Add to {selectedDay}
+            </Button>
           </form>
         )}
-      </section>
+      </Card>
 
-      {/* Day slots list */}
       <section className="space-y-3">
-        <h2 className="px-1 text-sm font-semibold tracking-wide text-slate-600 uppercase">
-          {selectedDay} Schedule ({daySlots.length})
-        </h2>
+        <SectionTitle>
+          {selectedDay} schedule ({daySlots.length})
+        </SectionTitle>
 
         {daySlots.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-            <Clock className="mx-auto h-9 w-9 text-green-600/60" />
-            <p className="mt-2 text-sm font-medium text-slate-700">No classes on {selectedDay}</p>
-            <p className="mt-1 text-xs text-slate-500">
-              Use the form above to add a class slot.
+          <Card>
+            <p className="text-sm font-normal text-muted">
+              No classes scheduled on {selectedDay}.
             </p>
-          </div>
+          </Card>
         ) : (
-          <ul className="space-y-2.5">
-            {daySlots.map((slot) => {
-              const subject = subjectById.get(slot.subjectId);
+          <Card className="p-2">
+            <ul className="divide-y divide-border">
+              {daySlots.map((slot) => {
+                const subject = subjectById.get(slot.subjectId);
 
-              return (
-                <li
-                  key={slot.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-base font-semibold text-slate-900">
-                      {subject ? subject.name : 'Unknown subject'}
-                    </p>
-                    <p className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
-                      <Clock className="h-3.5 w-3.5" />
-                      {slot.start} – {slot.end}
-                    </p>
-                  </div>
+                return (
+                  <li key={slot.id} className="rounded-[16px] px-4 py-1">
+                    <Row>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-base font-semibold text-ink">
+                          {subject ? subject.name : 'Unknown subject'}
+                        </p>
+                        <p className="mt-1 text-xs font-normal text-muted">
+                          {slot.start} – {slot.end}
+                        </p>
+                      </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onDeleteSlot(selectedDay, slot.id)}
-                    aria-label={`Delete ${subject?.name ?? 'slot'} at ${slot.start}`}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-red-300 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteSlot(selectedDay, slot.id)}
+                        aria-label={`Delete ${subject?.name ?? 'slot'} at ${slot.start}`}
+                        className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted hover:bg-cream hover:text-ink"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </Row>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
         )}
       </section>
     </div>

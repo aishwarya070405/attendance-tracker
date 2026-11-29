@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react';
-import { BarChart3, BookOpen, CalendarDays, Clock, History, ListChecks } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
+import { CalendarCheck, Compass, SlidersHorizontal, Sprout } from 'lucide-react';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { DEFAULT_APP_STATE, STORAGE_KEY } from './constants/defaults';
 import { getPendingClasses } from './utils/classes';
 import { getAllStats } from './utils/stats';
-import PendingTab from './components/PendingTab';
+import { getAllPlans } from './utils/planner';
+import TodayTab from './components/TodayTab';
 import StatsTab from './components/StatsTab';
-import HistoryTab from './components/HistoryTab';
-import SubjectsTab from './components/SubjectsTab';
-import SemesterTab from './components/SemesterTab';
-import TimetableTab from './components/TimetableTab';
+import PlanTab from './components/PlanTab';
+import SetupTab from './components/SetupTab';
 
 const TABS = [
-  { id: 'pending', label: 'Pending', icon: ListChecks },
-  { id: 'stats', label: 'Stats', icon: BarChart3 },
-  { id: 'history', label: 'History', icon: History },
-  { id: 'subjects', label: 'Subjects', icon: BookOpen },
-  { id: 'semester', label: 'Semester', icon: CalendarDays },
-  { id: 'timetable', label: 'Timetable', icon: Clock },
+  { id: 'today', label: 'Today', icon: CalendarCheck },
+  { id: 'stats', label: 'Stats', icon: Sprout },
+  { id: 'plan', label: 'Plan', icon: Compass },
+  { id: 'setup', label: 'Setup', icon: SlidersHorizontal },
 ];
+
+const INSTALL_DISMISSED_KEY = 'attendance-install-dismissed';
 
 function upsertRecords(existingRecords, incomingRecords) {
   const incomingKeys = new Set(incomingRecords.map((r) => `${r.date}__${r.slotId}`));
@@ -26,10 +26,60 @@ function upsertRecords(existingRecords, incomingRecords) {
   return [...kept, ...incomingRecords];
 }
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState('pending');
+function normalizeHolidays(rawHolidays = []) {
+  return rawHolidays
+    .map((entry) => {
+      if (typeof entry === 'string') {
+        return {
+          id: `legacy-${entry}`,
+          start: entry,
+          end: entry,
+          label: 'Day off',
+        };
+      }
+      if (entry && typeof entry === 'object' && entry.start) {
+        return {
+          id: entry.id ?? `legacy-${entry.start}`,
+          start: entry.start,
+          end: entry.end || entry.start,
+          label: entry.label || 'Day off',
+        };
+      }
+      return null;
+    })
+    .filter(Boolean);
+}
+
+function checkIsStandalone() {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function checkIsIosSafari() {
+  if (typeof window === 'undefined') return false;
+  const ua = window.navigator.userAgent || '';
+  const isIosDevice =
+    /iphone|ipad|ipod/i.test(ua) ||
+    (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+  const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
+  return isIosDevice && isSafari;
+}
+
+function AppContent() {
+  const [activeTab, setActiveTab] = useState('today');
+  const [setupSubTab, setSetupSubTab] = useState('subjects');
   const [appState, setAppState] = useLocalStorage(STORAGE_KEY, DEFAULT_APP_STATE);
+  const [installDismissed, setInstallDismissed] = useLocalStorage(INSTALL_DISMISSED_KEY, false);
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [isStandalone, setIsStandalone] = useState(checkIsStandalone);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
   const [now, setNow] = useState(() => new Date());
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     const refreshNow = () => setNow(new Date());
@@ -47,9 +97,74 @@ export default function App() {
     };
   }, []);
 
-  const pendingClasses = getPendingClasses(appState, now);
-  const stats = getAllStats(appState);
-  const target = appState.settings?.target ?? 75;
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
+
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setIsStandalone(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    const displayModeQuery = window.matchMedia('(display-mode: standalone)');
+    const handleDisplayChange = () => setIsStandalone(checkIsStandalone());
+    displayModeQuery.addEventListener?.('change', handleDisplayChange);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+      displayModeQuery.removeEventListener?.('change', handleDisplayChange);
+    };
+  }, []);
+
+  const installHelper = {
+    isStandalone,
+    isIos: checkIsIosSafari(),
+    canPrompt: Boolean(deferredPrompt),
+    dismissed: Boolean(installDismissed),
+    dismiss: () => setInstallDismissed(true),
+    promptInstall: async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      try {
+        await deferredPrompt.userChoice;
+      } finally {
+        setDeferredPrompt(null);
+      }
+    },
+  };
+
+  const normalizedHolidays = normalizeHolidays(appState.holidays);
+  const effectiveState =
+    normalizedHolidays.length === (appState.holidays ?? []).length &&
+    (appState.holidays ?? []).every((h) => typeof h === 'object' && h?.id)
+      ? appState
+      : { ...appState, holidays: normalizedHolidays };
+
+  const pendingClasses = getPendingClasses(effectiveState, now);
+  const stats = getAllStats(effectiveState);
+  const plans = getAllPlans(effectiveState, now);
+  const target = effectiveState.settings?.target ?? 75;
+
+  const goToSetup = (subTab = 'subjects') => {
+    setSetupSubTab(subTab);
+    setActiveTab('setup');
+  };
 
   const handleAddSubject = (newSubject) => {
     setAppState((prev) => ({
@@ -128,6 +243,20 @@ export default function App() {
     }));
   };
 
+  const handleAddHoliday = (newHoliday) => {
+    setAppState((prev) => ({
+      ...prev,
+      holidays: [...normalizeHolidays(prev.holidays), newHoliday],
+    }));
+  };
+
+  const handleDeleteHoliday = (id) => {
+    setAppState((prev) => ({
+      ...prev,
+      holidays: normalizeHolidays(prev.holidays).filter((holiday) => holiday.id !== id),
+    }));
+  };
+
   const handleMarkClass = (instance, status) => {
     setAppState((prev) => ({
       ...prev,
@@ -180,94 +309,96 @@ export default function App() {
     }));
   };
 
+  const handleRestoreBackup = (restoredState) => {
+    setAppState(restoredState);
+  };
+
   return (
-    <div className="min-h-dvh bg-slate-50 pb-24">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3.5">
-          <div>
-            <h1 className="text-lg font-bold tracking-tight text-slate-900">
-              Attendance Tracker
-            </h1>
-            <p className="text-xs text-slate-500">Phase 4 · Stats Dashboard</p>
-          </div>
-          <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
-            {pendingClasses.length > 0
-              ? `${pendingClasses.length} pending`
-              : stats.overall.held > 0
-                ? `${stats.overall.percentage}% overall`
-                : `${appState.subjects.length} ${appState.subjects.length === 1 ? 'subject' : 'subjects'}`}
-          </span>
-        </div>
-      </header>
+    <div className="safe-main-bottom min-h-dvh bg-cream text-ink">
+      <main>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeTab}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+          >
+            {activeTab === 'today' && (
+              <TodayTab
+                state={effectiveState}
+                pendingClasses={pendingClasses}
+                plans={plans}
+                now={now}
+                isStandalone={isStandalone}
+                isOnline={isOnline}
+                installHelper={installHelper}
+                onMarkClass={handleMarkClass}
+                onMarkDayPresent={handleMarkDayPresent}
+                onUpdateRecordStatus={handleUpdateRecordStatus}
+                onDeleteRecord={handleDeleteRecord}
+                onGoToSetup={goToSetup}
+              />
+            )}
 
-      <main className="mx-auto max-w-md px-4 pt-4">
-        {activeTab === 'pending' && (
-          <PendingTab
-            state={appState}
-            pendingClasses={pendingClasses}
-            now={now}
-            onMarkClass={handleMarkClass}
-            onMarkDayPresent={handleMarkDayPresent}
-            onNavigate={setActiveTab}
-          />
-        )}
+            {activeTab === 'stats' && (
+              <StatsTab
+                stats={stats}
+                pendingCount={pendingClasses.length}
+                isStandalone={isStandalone}
+                isOnline={isOnline}
+                onGoToToday={() => setActiveTab('today')}
+                onGoToSetup={goToSetup}
+              />
+            )}
 
-        {activeTab === 'stats' && (
-          <StatsTab
-            stats={stats}
-            pendingCount={pendingClasses.length}
-            onNavigate={setActiveTab}
-          />
-        )}
+            {activeTab === 'plan' && (
+              <PlanTab
+                state={effectiveState}
+                plans={plans}
+                now={now}
+                isStandalone={isStandalone}
+                isOnline={isOnline}
+                onGoToToday={() => setActiveTab('today')}
+                onGoToSetup={goToSetup}
+              />
+            )}
 
-        {activeTab === 'history' && (
-          <HistoryTab
-            subjects={appState.subjects}
-            timetable={appState.timetable}
-            records={appState.records ?? []}
-            now={now}
-            onUpdateStatus={handleUpdateRecordStatus}
-            onDeleteRecord={handleDeleteRecord}
-          />
-        )}
-
-        {activeTab === 'subjects' && (
-          <SubjectsTab
-            subjects={appState.subjects}
-            onAddSubject={handleAddSubject}
-            onUpdateSubject={handleUpdateSubject}
-            onDeleteSubject={handleDeleteSubject}
-          />
-        )}
-
-        {activeTab === 'semester' && (
-          <SemesterTab
-            semester={appState.semester}
-            target={target}
-            onChangeSemester={handleChangeSemester}
-            onChangeTarget={handleChangeTarget}
-          />
-        )}
-
-        {activeTab === 'timetable' && (
-          <TimetableTab
-            subjects={appState.subjects}
-            timetable={appState.timetable}
-            onAddSlot={handleAddSlot}
-            onDeleteSlot={handleDeleteSlot}
-            onGoToSubjects={() => setActiveTab('subjects')}
-          />
-        )}
+            {activeTab === 'setup' && (
+              <SetupTab
+                activeSubTab={setupSubTab}
+                onChangeSubTab={setSetupSubTab}
+                appState={effectiveState}
+                holidays={normalizedHolidays}
+                target={target}
+                isStandalone={isStandalone}
+                isOnline={isOnline}
+                installHelper={installHelper}
+                onAddSubject={handleAddSubject}
+                onUpdateSubject={handleUpdateSubject}
+                onDeleteSubject={handleDeleteSubject}
+                onChangeSemester={handleChangeSemester}
+                onChangeTarget={handleChangeTarget}
+                onAddSlot={handleAddSlot}
+                onDeleteSlot={handleDeleteSlot}
+                onAddHoliday={handleAddHoliday}
+                onDeleteHoliday={handleDeleteHoliday}
+                onRestoreBackup={handleRestoreBackup}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
+      {/* Floating pill-shaped tab bar */}
       <nav
         aria-label="Primary navigation"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur"
+        className="pointer-events-none fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 px-4"
       >
-        <div className="mx-auto grid max-w-md grid-cols-6 gap-0.5 px-1 py-1.5">
+        <div className="pointer-events-auto mx-auto grid max-w-[480px] grid-cols-4 gap-1 rounded-full border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(18,38,27,0.08)]">
           {TABS.map(({ id, label, icon: Icon }) => {
             const isActive = activeTab === id;
-            const showBadge = id === 'pending' && pendingClasses.length > 0;
+            const showBadge = id === 'today' && pendingClasses.length > 0;
             const badgeText = pendingClasses.length > 99 ? '99+' : pendingClasses.length;
 
             return (
@@ -276,29 +407,37 @@ export default function App() {
                 type="button"
                 onClick={() => setActiveTab(id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[10px] font-semibold transition ${
-                  isActive
-                    ? 'bg-green-50 text-green-700'
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-full px-2 py-1 text-xs font-semibold transition-colors ${
+                  isActive ? 'bg-forest text-cream' : 'text-muted hover:text-ink'
                 }`}
               >
                 <span className="relative inline-flex">
-                  <Icon className={`h-5 w-5 ${isActive ? 'text-green-600' : ''}`} />
+                  <Icon className="h-4 w-4" />
                   {showBadge && (
                     <span
                       aria-label={`${pendingClasses.length} pending classes`}
-                      className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-green-600 px-1 text-[10px] leading-none font-bold text-white"
+                      className={`absolute -top-2 -right-3 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-extrabold ${
+                        isActive ? 'bg-cream text-forest' : 'bg-forest text-cream'
+                      }`}
                     >
                       {badgeText}
                     </span>
                   )}
                 </span>
-                <span className="truncate">{label}</span>
+                <span>{label}</span>
               </button>
             );
           })}
         </div>
       </nav>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <AppContent />
+    </MotionConfig>
   );
 }
