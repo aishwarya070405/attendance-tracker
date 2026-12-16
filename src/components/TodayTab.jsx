@@ -65,6 +65,8 @@ export default function TodayTab({
     month: 'short',
     year: 'numeric',
   });
+  const userName = state.settings?.userName?.trim();
+  const headerSubtitle = userName ? `Hi ${userName} · ${formattedToday}` : formattedToday;
 
   const subjectById = new Map(state.subjects.map((s) => [s.id, s]));
   const planBySubjectId = new Map((plans?.subjects ?? []).map((p) => [p.subjectId, p]));
@@ -102,7 +104,7 @@ export default function TodayTab({
   return (
     <div>
       <ForestHeader
-        subtitle={formattedToday}
+        subtitle={headerSubtitle}
         headline={headerHeadline}
         isStandalone={isStandalone}
         isOnline={isOnline}

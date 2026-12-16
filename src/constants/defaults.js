@@ -1,4 +1,5 @@
 export const STORAGE_KEY = 'attendance-app';
+export const SETUP_DRAFT_KEY = 'setup-draft';
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
